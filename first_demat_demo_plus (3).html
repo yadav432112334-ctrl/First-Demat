@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Demat Demo — Paper Trading</title>
+<style>
+:root{--blue:#1459c7;--navy:#101b32;--bg:#f4f6fa;--green:#07865b;--red:#d94747;--muted:#778196}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:#172033}
+header{background:#fff;padding:14px 16px;position:sticky;top:0;z-index:3;border-bottom:1px solid #e8ebf1}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.brand span{color:var(--blue)}
+.notice{font-size:10px;color:#8a4c00;background:#fff5df;border:1px solid #f3dfb7;border-radius:8px;padding:6px 8px;margin-top:7px;display:inline-block}
+.wrap{max-width:850px;margin:auto;padding:13px 13px 90px}.tabs{display:flex;gap:7px;overflow:auto;margin:4px 0 13px}
+.tabs button,.btn{border:0;border-radius:10px;padding:10px 13px;font-weight:700;background:#e8edf6;color:#34415b;white-space:nowrap}
+.tabs button.active{background:var(--blue);color:white}.card{background:white;border:1px solid #e8ebf1;border-radius:15px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #14213b08}
+.muted{color:var(--muted);font-size:11px}.balance{font-size:27px;font-weight:800;margin:5px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:9px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.metric{background:#f7f9fc;border-radius:10px;padding:10px}.metric b{display:block;font-size:16px;margin-top:3px}
+input,select{width:100%;padding:11px;border:1px solid #dce2ec;border-radius:9px;background:#fff;font:inherit;margin:5px 0 10px}
+label{font-size:11px;color:#657087;font-weight:650}.stock{display:grid;grid-template-columns:1fr auto;gap:8px;padding:11px 0;border-bottom:1px solid #eef0f4}.stock:last-child{border:0}
+.stock b{display:block}.price{text-align:right;font-weight:750}.up{color:var(--green)}.down{color:var(--red)}
+.actions{display:flex;gap:8px;margin-top:7px}.actions button{flex:1}.buy{background:var(--green);color:white}.sell{background:var(--red);color:white}
+table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}td,th{text-align:right;padding:9px 5px;border-bottom:1px solid #edf0f4}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-weight:650}
+.hidden{display:none}.empty{text-align:center;padding:23px;color:var(--muted);font-size:12px}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6eaf0;padding:8px 8px;display:flex;justify-content:space-around;z-index:4}
+.bottom button{border:0;background:none;color:#657087;font-weight:650;padding:7px;font-size:12px}.bottom button.active{color:var(--blue)}
+.smallbtn{font-size:11px;padding:7px 9px}.pill{font-size:9px;border-radius:20px;background:#edf3ff;color:var(--blue);padding:4px 7px}
+canvas{width:100%;height:190px;display:block;background:#fff}.scroll{overflow:auto}
+.quote{font-size:22px;font-weight:800}.tag{font-size:10px;border-radius:6px;padding:3px 6px;background:#eef2f8}
+.warn{background:#fff8e8;border:1px solid #f1dfb8;border-radius:10px;padding:10px;font-size:11px;color:#75521a;line-height:1.45}
+</style></head>
+<body>
+<header><div class="brand"><span>FD</span> First Demat <span class="pill">DEMO</span></div>
+<div class="notice">Unofficial paper-trading simulator • Not affiliated with Bullishify Private Limited</div></header>
+<main class="wrap">
+<section id="home">
+<div class="card"><div class="row"><span class="muted">VIRTUAL TRADING BALANCE</span><span class="pill">PAPER MONEY</span></div><div class="balance" id="cash">₹10,00,000.00</div>
+<div class="grid"><div class="metric"><span class="muted">Invested value</span><b id="invested">₹0.00</b></div><div class="metric"><span class="muted">Unrealised P&amp;L</span><b id="pnl">₹0.00</b></div></div></div>
+<div class="card"><div class="row"><b>Market watch</b><span class="muted">Illustrative sample quotes</span></div><div id="watch"></div></div>
+<div class="card"><div class="row"><b id="chartTitle">NIFTY 50 · Candlestick chart</b><span class="tag">DEMO DATA</span></div><div class="row"><span class="quote" id="chartPrice">24,850.00</span><span class="muted">1D · 5-minute candles (simulated)</span></div><canvas id="chart" width="760" height="220"></canvas><div class="muted">Chart candles are generated for demonstration and are not exchange prices.</div></div>
+</section>
+<section id="trade" class="hidden">
+<div class="card"><b>Place a demo order</b><p class="muted">Virtual funds only. Market orders execute at the displayed illustrative price.</p>
+<label>Instrument</label><select id="symbol"></select>
+<div class="grid"><div><label>Order type</label><select id="otype"><option>Market</option><option>Limit</option></select></div><div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div></div>
+<div id="limitBox" class="hidden"><label>Limit price (₹)</label><input id="limitPrice" type="number" min="0" step=".05"></div>
+<div class="muted" id="estimate">Estimated order value: ₹0.00</div>
+<div class="actions"><button class="btn buy" onclick="place('BUY')">BUY</button><button class="btn sell" onclick="place('SELL')">SELL</button></div><div class="muted" id="tradeMsg" style="margin-top:9px"></div></div>
+</section>
+<section id="options" class="hidden">
+<div class="card"><div class="row"><b>Options chain simulator</b><span class="tag">PAPER ONLY</span></div>
+<label>Underlying</label><select id="underlying"><option>NIFTY</option><option>BANKNIFTY</option></select>
+<div class="row"><span class="muted" id="underPrice">NIFTY indicative: 24,850</span><span class="muted">Expiry: Demo weekly</span></div>
+<div class="scroll"><table id="chain"></table></div>
+<p class="muted">Illustrative strikes and premiums only. No exchange option-chain feed or real option execution.</p></div>
+<div class="card"><b>Simulated option order</b><div class="grid"><div><label>Contract</label><select id="contract"><option>NIFTY 24850 CE</option><option>NIFTY 24850 PE</option><option>BANKNIFTY 56200 CE</option><option>BANKNIFTY 56200 PE</option></select></div><div><label>Lots (demo lot size 1)</label><input id="lots" type="number" min="1" value="1"></div></div>
+<div class="actions"><button class="btn buy" onclick="optionOrder('BUY')">BUY OPTION</button><button class="btn sell" onclick="optionOrder('SELL')">SELL OPTION</button></div><div id="optionMsg" class="muted"></div></div>
+</section>
+<section id="orders" class="hidden"><div class="card"><div class="row"><b>Order book</b><button class="btn smallbtn" onclick="clearOrders()">Clear history</button></div><div class="scroll" id="orderList"></div></div></section>
+<section id="holdings" class="hidden"><div class="card"><b>Equity positions &amp; holdings</b><div class="scroll" id="holdingList"></div></div><div class="card"><b>Demo option positions</b><div class="scroll" id="optionList"></div></div></section>
+<section id="data" class="hidden"><div class="card"><b>Market data connection</b><p class="muted">Live quotes are not enabled in this standalone file.</p><div class="warn">To enable real market data, you need an account and API/data licence from a supported provider, plus a secure backend server. Do not paste API secrets into this HTML file or share them in chat.</div>
+<label>Data provider</label><select id="provider"><option value="">Choose provider</option><option>Broker API (if your account permits market-data access)</option><option>Licensed market-data vendor</option><option>My own authorised API</option></select>
+<label>Backend API URL (optional)</label><input id="backend" placeholder="https://your-secure-server.example/api/quotes">
+<button class="btn" onclick="saveDataConfig()">Save connection settings</button><div id="dataMsg" class="muted" style="margin-top:8px"></div>
+<p class="muted">This saves only the provider label and backend URL in this browser. It does not connect or authenticate by itself. Backend integration and provider approval are still required.</p></div></section>
+</main>
+<nav class="bottom"><button class="active" onclick="tab('home',this)">Home</button><button onclick="tab('trade',this)">Trade</button><button onclick="tab('options',this)">Options</button><button onclick="tab('orders',this)">Orders</button><button onclick="tab('holdings',this)">Portfolio</button><button onclick="tab('data',this)">Data</button></nav>
+<script>
+const instruments=[{s:'NIFTY 50',p:24850},{s:'BANKNIFTY',p:56200},{s:'RELIANCE',p:1450},{s:'TCS',p:3280},{s:'HDFCBANK',p:1765},{s:'INFY',p:1580},{s:'ICICIBANK',p:1325}];
+let cash=1000000,holdings={},orders=[],optionPositions={},optionOrders=[],chartSeries=[];
+const money=n=>'₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const get=s=>instruments.find(x=>x.s===s);
+function tab(id,btn){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.bottom button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');render();}
+function render(){
+ document.getElementById('cash').textContent=money(cash);
+ let invested=Object.entries(holdings).reduce((a,[s,h])=>a+h.q*get(s).p,0),cost=Object.values(holdings).reduce((a,h)=>a+h.cost,0),pnl=invested-cost;
+ document.getElementById('invested').textContent=money(invested);let pe=document.getElementById('pnl');pe.textContent=money(pnl);pe.className=pnl>=0?'up':'down';
+ document.getElementById('watch').innerHTML=instruments.map(x=>`<div class="stock"><div><b>${x.s}</b><span class="muted">Illustrative quote</span></div><div class="price">${money(x.p)}</div></div>`).join('');
+ let sel=document.getElementById('symbol');if(!sel.options.length)sel.innerHTML=instruments.map(x=>`<option>${x.s}</option>`).join('');
+ document.getElementById('orderList').innerHTML=orders.length?'<table><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th></tr>'+orders.slice().reverse().map(o=>`<tr><td>${o.time}</td><td>${o.s}</td><td class="${o.side==='BUY'?'up':'down'}">${o.side}</td><td>${o.q}</td><td>${money(o.p)}</td><td>Demo executed</td></tr>`).join('')+'</table>':'<div class="empty">No demo orders yet.</div>';
+ let entries=Object.entries(holdings).filter(([s,h])=>h.q>0);
+ document.getElementById('holdingList').innerHTML=entries.length?'<table><tr><th>Symbol</th><th>Qty</th><th>Avg cost</th><th>Value</th><th>P&amp;L</th></tr>'+entries.map(([s,h])=>{let v=h.q*get(s).p,pl=v-h.cost;return `<tr><td>${s}</td><td>${h.q}</td><td>${money(h.cost/h.q)}</td><td>${money(v)}</td><td class="${pl>=0?'up':'down'}">${money(pl)}</td></tr>`}).join('')+'</table>':'<div class="empty">No equity holdings yet.</div>';
+ document.getElementById('optionList').innerHTML=Object.keys(optionPositions).length?'<table><tr><th>Contract</th><th>Qty</th><th>Avg premium</th></tr>'+Object.entries(optionPositions).map(([s,h])=>`<tr><td>${s}</td><td>${h.q}</td><td>${money(h.avg)}</td></tr>`).join('')+'</table>':'<div class="empty">No demo option positions yet.</div>';
+ estimate();drawChart();renderChain();
+}
+function estimate(){let s=document.getElementById('symbol').value||'NIFTY 50',q=Math.max(0,Number(document.getElementById('qty').value)||0),p=get(s).p;if(document.getElementById('otype').value==='Limit'&&Number(document.getElementById('limitPrice').value)>0)p=Number(document.getElementById('limitPrice').value);document.getElementById('estimate').textContent='Estimated order value: '+money(p*q);}
+function place(side){let s=document.getElementById('symbol').value,q=Math.floor(Number(document.getElementById('qty').value)),p=get(s).p;if(document.getElementById('otype').value==='Limit'){let lp=Number(document.getElementById('limitPrice').value);if(!lp||lp<=0){msg('Enter a valid limit price.');return;}p=lp;}if(!q||q<1){msg('Enter a quantity of at least 1.');return;}let h=holdings[s]||{q:0,cost:0};if(side==='BUY'){let total=p*q;if(total>cash){msg('Insufficient virtual balance.');return;}cash-=total;h.q+=q;h.cost+=total;}else{if(h.q<q){msg('Not enough demo holdings to sell.');return;}let avg=h.cost/h.q;h.q-=q;h.cost-=avg*q;cash+=p*q;}holdings[s]=h;orders.push({s,q,p,side,time:now()});msg(side+' order executed in demo mode.');render();}
+function msg(t){document.getElementById('tradeMsg').textContent=t}function now(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
+function clearOrders(){orders=[];optionOrders=[];render()}
+function drawChart(){let c=document.getElementById('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);if(!chartSeries.length){let p=100;for(let i=0;i<34;i++){let o=p,cl=o+(Math.random()-.48)*8,hi=Math.max(o,cl)+Math.random()*4,lo=Math.min(o,cl)-Math.random()*4;chartSeries.push({o,cl,hi,lo});p=cl;}}let vals=chartSeries.flatMap(x=>[x.hi,x.lo]),mn=Math.min(...vals)-2,mx=Math.max(...vals)+2;ctx.strokeStyle='#e9edf3';ctx.lineWidth=1;for(let k=1;k<5;k++){let y=k*h/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}let step=w/chartSeries.length;chartSeries.forEach((x,i)=>{let X=i*step+step/2,scale=v=>h-8-(v-mn)/(mx-mn)*(h-16),green=x.cl>=x.o;ctx.strokeStyle=green?'#07865b':'#d94747';ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(X,scale(x.hi));ctx.lineTo(X,scale(x.lo));ctx.stroke();let top=scale(Math.max(x.o,x.cl)),bottom=scale(Math.min(x.o,x.cl));ctx.fillRect(X-step*.27,top,step*.54,Math.max(2,bottom-top));});let sym=document.getElementById('symbol').value||'NIFTY 50';document.getElementById('chartTitle').textContent=sym+' · Candlestick chart';document.getElementById('chartPrice').textContent=get(sym)?get(sym).p.toLocaleString('en-IN',{minimumFractionDigits:2}):'—';}
+function renderChain(){let u=document.getElementById('underlying')?.value||'NIFTY',base=u==='NIFTY'?24850:56200,step=u==='NIFTY'?50:100;document.getElementById('underPrice').textContent=u+' indicative: '+base.toLocaleString('en-IN');let rows='<tr><th>Call LTP</th><th>Call</th><th>Strike</th><th>Put</th><th>Put LTP</th></tr>';for(let k=-3;k<=3;k++){let strike=base+k*step,call=Math.max(8,Math.round((base-strike+step*2)*.42+Math.random()*8)),put=Math.max(8,Math.round((strike-base+step*2)*.42+Math.random()*8));rows+=`<tr><td>${money(call)}</td><td>CE</td><td><b>${strike}</b></td><td>PE</td><td>${money(put)}</td></tr>`}document.getElementById('chain').innerHTML=rows;}
+function optionOrder(side){let s=document.getElementById('contract').value,q=Math.floor(Number(document.getElementById('lots').value));if(!q||q<1){document.getElementById('optionMsg').textContent='Enter a lot quantity.';return;}let m=s.match(/(NIFTY|BANKNIFTY) (\d+) (CE|PE)/),strike=Number(m[2]),under=get(m[1]==='NIFTY'?'NIFTY 50':'BANKNIFTY').p,premium=Math.max(10,Math.abs(under-strike)*.45+90),h=optionPositions[s]||{q:0,avg:premium};if(side==='BUY'){let cost=premium*q;if(cost>cash){document.getElementById('optionMsg').textContent='Insufficient virtual balance.';return;}cash-=cost;h.avg=(h.avg*h.q+cost)/(h.q+q);h.q+=q;}else{if(h.q<q){document.getElementById('optionMsg').textContent='Not enough demo option lots to sell.';return;}cash+=premium*q;h.q-=q;}optionPositions[s]=h;optionOrders.push({s,q,side,premium});document.getElementById('optionMsg').textContent=side+' simulated option order completed at illustrative premium '+money(premium)+'.';render();}
+function saveDataConfig(){let p=document.getElementById('provider').value,u=document.getElementById('backend').value;try{localStorage.setItem('fd_demo_provider',p);localStorage.setItem('fd_demo_backend',u);document.getElementById('dataMsg').textContent='Settings saved in this browser. No live connection has been made.';}catch(e){document.getElementById('dataMsg').textContent='Could not save settings in this browser.';}}
+document.getElementById('symbol').addEventListener('change',estimate);document.getElementById('qty').addEventListener('input',estimate);document.getElementById('otype').addEventListener('change',e=>{document.getElementById('limitBox').classList.toggle('hidden',e.target.value!=='Limit');estimate()});document.getElementById('limitPrice').addEventListener('input',estimate);document.getElementById('underlying').addEventListener('change',renderChain);
+render();
+</script></body></html>
